@@ -57,3 +57,28 @@ test('image generation reports when the local model service is not running',asyn
   assert.match(JSON.parse(res.body).error,/setup-local-image-ai\.ps1/);
  }finally{global.fetch=previousFetch}
 });
+
+test('image generation uses a configured cloud endpoint and bearer key',async()=>{
+ const previousFetch=global.fetch;
+ const previousUrl=process.env.SDM_AI_GENERATE_URL;
+ const previousKey=process.env.SDM_AI_API_KEY;
+ let forwardedUrl,forwardedHeaders;
+ process.env.SDM_AI_GENERATE_URL='https://ai.example/generate';
+ process.env.SDM_AI_API_KEY='secret-key';
+ global.fetch=async(url,options)=>{
+ forwardedUrl=url;
+ forwardedHeaders=options.headers;
+ return {ok:true,status:200,json:async()=>({image:'data:image/png;base64,Y2xvdWQ='})};
+ };
+ try{
+ const res=response();
+ await generate(request({prompt:'A summer scene',width:1024,height:1024}),res);
+ assert.equal(forwardedUrl,'https://ai.example/generate');
+ assert.equal(forwardedHeaders.authorization,'Bearer secret-key');
+ assert.equal(JSON.parse(res.body).image,'data:image/png;base64,Y2xvdWQ=');
+ }finally{
+ global.fetch=previousFetch;
+ if(previousUrl===undefined)delete process.env.SDM_AI_GENERATE_URL;else process.env.SDM_AI_GENERATE_URL=previousUrl;
+ if(previousKey===undefined)delete process.env.SDM_AI_API_KEY;else process.env.SDM_AI_API_KEY=previousKey;
+ }
+});

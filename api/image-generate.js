@@ -32,11 +32,15 @@ module.exports=async function imageGenerate(req,res){
    (typeof body.image!=='string'||!/^data:image\/(?:jpeg|png|webp);base64,/.test(body.image))){
    return respond(res,400,{error:'Reference images must be PNG, JPG or WebP.'});
   }
-  const localResponse=await fetch('http://127.0.0.1:8188/generate',{
+  const generateUrl=process.env.SDM_AI_GENERATE_URL||process.env.IMAGE_GENERATE_URL||'http://127.0.0.1:8188/generate';
+  const apiKey=process.env.SDM_AI_API_KEY||process.env.IMAGE_GENERATE_API_KEY||'';
+  const headers={'content-type':'application/json'};
+  if(apiKey)headers.authorization='Bearer '+apiKey;
+  const localResponse=await fetch(generateUrl,{
    method:'POST',
-   headers:{'content-type':'application/json'},
+   headers,
    body:JSON.stringify({prompt:body.prompt,theme:body.theme,width:body.width,height:body.height,image:body.image||null}),
-   signal:AbortSignal.timeout(10*60*1000)
+   signal:AbortSignal.timeout(generateUrl==='http://127.0.0.1:8188/generate'?10*60*1000:55*1000)
   });
   let result;
   try{result=await localResponse.json()}
@@ -48,8 +52,11 @@ module.exports=async function imageGenerate(req,res){
   respond(res,200,result);
  }catch(error){
   const status=error.status||(/ECONNREFUSED|fetch failed/i.test(error.message)?503:error.name==='TimeoutError'?504:500);
+  const generateUrl=process.env.SDM_AI_GENERATE_URL||process.env.IMAGE_GENERATE_URL;
   const message=status===503
-   ?'Local AI is not running. Run setup-local-image-ai.ps1 and restart PromoStudio.'
+   ?generateUrl
+    ?'The configured cloud image service is unavailable.'
+    :'Local AI is not running. Run setup-local-image-ai.ps1 and restart PromoStudio.'
    :status===504?'Image generation timed out. Try again with a shorter prompt.'
    :error.message||'Image generation failed.';
   respond(res,status,{error:message});

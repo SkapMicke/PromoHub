@@ -24,7 +24,14 @@ På datorer utan fungerande lokal AI-installation visas ett felmeddelande i stä
 Loggor kan byggas i appen och exporteras som SVG eller transparent PNG. Tryck-PDF kan exporteras i A4 eller A3. Fler sociala format finns i formatväljaren.
 
 ## Publicera på Vercel
-Lägg hela projektmappens innehåll (inklusive api/, lib/, package.json och alla frontendfiler) i ditt GitHub-repo. Välj Framework Preset "Other", ingen egen build command, och projektroten som frontend. Vercel använder funktionerna i api/ direkt. Inga miljövariabler krävs för den offentliga bildkällan.
+Lägg hela projektmappens innehåll (inklusive `api/`, `lib/`, `package.json` och alla frontendfiler) i ditt GitHub-repo. Vercel identifierar projektet via `vercel.json`; välj Framework Preset "Other", ingen build command och projektroten som root. Gittriggar automatiska deploymenter.
+
+Galleri- och bildproxyfunktionerna fungerar utan konfiguration. För molnbaserad AI-bildgenerering lägger du till dessa environment variables i Vercel:
+
+- `SDM_AI_GENERATE_URL`: HTTPS-slutpunkt som accepterar `POST` med JSON-fälten `prompt`, `theme`, `width`, `height` och `image`, och returnerar `{ "image": "data:image/png;base64,..." }`.
+- `SDM_AI_API_KEY`: valfri bearer-token för slutpunkten.
+
+Utifrån den lokala SDXL-instansen finns det ingen direkt GPU-åtkomst på Vercel. Utan `SDM_AI_GENERATE_URL` använder AI-funktionen lokalservicen på `127.0.0.1:8188` och kan därför inte generera bilder i molndeploymenten.
 
 ## Nyheter i 1.1
 - Simons bilder: 24 album och 1 051 bildreferenser från den offentliga portfolion på https://www.simonsdansmedia.com/portfolio, kontrollerat 28 december 2026.

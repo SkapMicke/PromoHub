@@ -171,11 +171,11 @@ function openImageStudio(mode='theme'){
   if(!prompt&&selectedTheme==='auto'){status.textContent='Skriv en kort beskrivning eller välj ett tema.';$('#studioPrompt').focus();return}
   const settings=interpretLocalImagePrompt(prompt,selectedTheme,title),[width,height]=$('#studioSize').value.split('x').map(Number),button=$('#generateAiImage');
   const aiPrompt=prompt||({christmas:'A festive Christmas scene with warm lights and snow',newyear:"A New Year's Eve celebration with fireworks",country:'A country music poster',dance:'A Swedish dance band poster',summer:'A summer dance under the evening sky'}[settings.theme]);
-  button.disabled=true;status.textContent='Den lokala AI-modellen skapar bilden. Första bilden kan ta en stund…';
+  button.disabled=true;status.textContent='AI-modellen skapar bilden. Det kan ta en stund…';
   try{
    const response=await fetch('./api/image-generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:aiPrompt,theme:settings.theme,image:uploadedStudioImage||null,width,height}),signal:AbortSignal.timeout(10*60*1000)});
    const result=await response.json();if(!response.ok)throw Error(result.error||'Den lokala AI-modellen kunde inte skapa bilden.');
-   if(typeof result.image!=='string'||!result.image.startsWith('data:image/png;base64,'))throw Error('Den lokala AI-modellen returnerade en ogiltig bild.');
+   if(typeof result.image!=='string'||!result.image.startsWith('data:image/png;base64,'))throw Error('AI-modellen returnerade en ogiltig bild.');
    generatedStudioImage=await addAiPosterText(result.image,title,$('#studioBand').value.trim());showStudioResult();
   }catch(error){
    status.textContent=error.name==='TimeoutError'
